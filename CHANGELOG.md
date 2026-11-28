@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## v1.5.1 - 2026-11-28
 
 - Fix an ally not reporting its lost planets once it has no colony or factory left
 - Fix an ally reporting a planet lost while it still holds it and later announcing it colonised again
