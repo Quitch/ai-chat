@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- Fix AI allies falling silent once you are defeated on PA build 124753 and later
+
 ## v1.5.1 - 2026-11-28
 
 - Fix an ally not reporting its lost planets once it has no colony or factory left
