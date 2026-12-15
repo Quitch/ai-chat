@@ -37,11 +37,12 @@ function aiCommunications() {
       return _.includes(["allied", allyState], relationTo(army, armyId));
     };
 
-    // stock clears armyId when the game ends, before the kill alert for the
-    // army whose defeat ended it arrives, so the kill reactions keep the last
-    // id. The checks read armyId itself and stop with the game
-    var playerArmyId = model.armyId();
-    model.armyId.subscribe(function (armyId) {
+    // stock's armyId and player follow the army the client controls, which
+    // ends at its defeat. assignedArmyId lasts until the game ends, and clears
+    // before the kill alert for the army whose defeat ended it, so the kill
+    // reactions keep the last id; the checks read it and stop with the game
+    var playerArmyId = model.assignedArmyId();
+    model.assignedArmyId.subscribe(function (armyId) {
       if (armyId !== undefined) {
         playerArmyId = armyId;
       }
@@ -49,20 +50,27 @@ function aiCommunications() {
 
     var findAiAllies = function (allPlayers) {
       return _.filter(allPlayers, function (army) {
-        return army.ai === 1 && relationTo(army, model.armyId()) === allyState;
+        return (
+          army.ai === 1 &&
+          relationTo(army, model.assignedArmyId()) === allyState
+        );
       });
     };
 
     var findEnemies = function (allPlayers) {
       return _.filter(allPlayers, function (army) {
-        return relationTo(army, model.armyId()) === enemyState;
+        return relationTo(army, model.assignedArmyId()) === enemyState;
       });
+    };
+
+    var findPlayer = function (allPlayers) {
+      return _.find(allPlayers, { id: model.assignedArmyId() }) || {};
     };
 
     // model variables may not be populated yet
     var planets = model.planetListState().planets;
     var players = model.players();
-    var player = model.player();
+    var player = findPlayer(players);
     var ais = _.filter(players, { ai: 1 });
     var aiAllies = findAiAllies(players);
     var enemies = findEnemies(players);
@@ -73,7 +81,9 @@ function aiCommunications() {
       teamArmyIndex = [];
       enemyArmyIndex = [];
       if (!_.isEmpty(allAis)) {
-        var playerIndex = _.findIndex(allPlayers, { id: model.armyId() });
+        var playerIndex = _.findIndex(allPlayers, {
+          id: model.assignedArmyId(),
+        });
         if (playerIndex !== -1) {
           teamArmyIndex.push(playerIndex);
         }
@@ -85,7 +95,7 @@ function aiCommunications() {
         });
 
         allPlayers.forEach(function (army, armyIndex) {
-          if (army.ai !== 1 && isAlliedTo(army, model.armyId())) {
+          if (army.ai !== 1 && isAlliedTo(army, model.assignedArmyId())) {
             teamArmyIndex.push(armyIndex);
           }
         });
@@ -229,7 +239,7 @@ function aiCommunications() {
 
     model.players.subscribe(function () {
       players = model.players();
-      player = model.player();
+      player = findPlayer(players);
       ais = _.filter(players, { ai: 1 });
       aiAllies = findAiAllies(players);
       enemies = findEnemies(players);
