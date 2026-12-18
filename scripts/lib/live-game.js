@@ -19,27 +19,30 @@ const CHAT_PANEL_SRC = "coui://ui/main/game/live_game/live_game_chat.html";
 
 // coherent.js:34-246, the promise engine.call returns. A handler added after it
 // settles runs on a setTimeout, so a cached unit lookup answers on a timer.
-function coherentPromise(setTimeout) {
-  function Emitter() {
-    this.events = {};
+function Emitter() {
+  this.events = {};
+}
+Emitter.prototype.on = function (name, code, context) {
+  if (this.events[name] === undefined) {
+    this.events[name] = [];
   }
-  Emitter.prototype.on = function (name, code, context) {
-    (this.events[name] = this.events[name] || []).push({
-      code: code,
-      context: context || this,
-    });
-  };
-  Emitter.prototype.trigger = function (name, value) {
-    (this.events[name] || []).forEach((handler) => {
-      handler.code.call(handler.context, value);
-    });
-  };
-  Emitter.prototype.merge = function (other) {
-    for (const name in other.events) {
-      this.events[name] = (this.events[name] || []).concat(other.events[name]);
-    }
-  };
+  this.events[name].push({
+    code: code,
+    context: context || this,
+  });
+};
+Emitter.prototype.trigger = function (name, value) {
+  (this.events[name] || []).forEach((handler) => {
+    handler.code.call(handler.context, value);
+  });
+};
+Emitter.prototype.merge = function (other) {
+  for (const name in other.events) {
+    this.events[name] = (this.events[name] || []).concat(other.events[name]);
+  }
+};
 
+function coherentPromise(setTimeout) {
   const callAsync = (code, context, value) =>
     setTimeout(() => code.call(context, value));
 

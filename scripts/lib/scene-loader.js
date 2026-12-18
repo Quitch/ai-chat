@@ -236,7 +236,9 @@ function installAmd(ctx) {
   // when every module is already loaded.
   ctx.require = function (deps, callback) {
     if (!Array.isArray(deps)) {
-      throw new Error("scene-loader: only require([ids], callback) is faked");
+      throw new TypeError(
+        "scene-loader: only require([ids], callback) is faked"
+      );
     }
     ctx.setTimeout(function () {
       const values = deps.map(load);
