@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AI Chat is a **client-side mod** for Planetary Annihilation: TITANS that makes AI players talk in the in-game chat — landing announcements, colonisation, invasions, tech milestones, per-planet situation reports on demand, and taunts on a kill. It ships to the Steam Workshop as a ZIP; there is no build step, no bundler, and no test harness. The game loads the JS directly at launch.
 
-The checkout lives in the PA user data directory (`client_mods/ai-chat`). The game install is a second workspace folder and has its own `CLAUDE.md` covering base-game layout, shadowing, and the Coherent UI engine — read it before looking anything up in `pa/`, `pa_ex1/`, or stock `ui/main/`.
+The checkout lives in the PA user data directory (`client_mods/ai-chat`). The game install is a second workspace folder and has its own `CLAUDE.md` covering base-game layout, shadowing, and the UI engine — read it before looking anything up in `pa/`, `pa_ex1/`, or stock `ui/main/`.
 
 Note `modinfo.json` declares identifier `com.pa.quitch.ai-chat-dev` / display name "AI Chat DEV" so this working copy coexists with the Workshop install, but the `ui/` tree and every `coui://` path inside it use the release identifier `com.pa.quitch.ai-chat`. That mismatch is intentional — do not "fix" it.
 
@@ -23,13 +23,13 @@ npx markdownlint "**/*.md" --ignore node_modules   # docs; markdownlint is not a
 
 eslint and Prettier are both clean as of `31d6660`, so any error you see is yours. [.prettierrc](.prettierrc) sets `endOfLine: "auto"`, so the CRLF working tree that `.gitattributes` (`* text=auto`) produces on Windows is not reported as drift.
 
-## The Chrome 40 constraint
+## The Chromium 150 constraint
 
-The game's Coherent UI runs Chromium 40. `var` only — **no `const`/`let`**, no arrow functions, no template literals, no `class`, no `Object.assign`/`Array.from`, no `String.prototype.startsWith`/`endsWith`. `for...of`, `Promise`, `Set`, `Map` and generators do work. `_` (lodash 3.9.3), `$`, `ko`, `model`, `api`, `loc` and `handlers` are globals.
+The game renders its UI with CEF (Chromium 150). Shipped code may use ES2026, the newest edition Chromium 150 runs in full, and nothing later. Every script in a scene shares one global scope with stock code and other mods, so a top-level `let`, `const` or `class` is banned: a name another script also declares is a SyntaxError, and the script that declares it second never runs. `_` (lodash 3.9.3), `$`, `ko`, `model`, `api`, `loc` and `handlers` are globals.
 
-[eslint.config.mjs](eslint.config.mjs) is the authoritative answer to "may I use X?" and each rule carries the Chrome version and the reasoning behind it. `es-x/restrict-to-es5` bans everything post-ES5; the whitelist block re-enables only what Chrome 40 shipped. If a feature is not in that whitelist, it is not available. Read the comments there before adding an exception.
+[eslint.config.mjs](eslint.config.mjs) is the authoritative answer to "may I use X?": es-x's `no-new-in-esnext` rules ban everything after ES2026.
 
-The `eslint-plugin-lodash` `v3` rules apply to shipped code only, because `_` is a PA runtime global the Node tooling does not have. Every non-`prefer-*` rule is on. Of the `prefer-*` rules only `prefer-get`, `prefer-includes`, and `prefer-startswith` are kept, since there the lodash method stands in for a post-ES5 feature Chrome 40 lacks; the other fourteen are off as style preferences over ES5 equivalents. ESLint is held at **9.x**: `eslint-plugin-lodash` calls `context.getSourceCode`, which ESLint 10 removed. `eslint-plugin-es-x` is held at 9.x for the same reason (its 10.x needs ESLint >= 10.6).
+The `eslint-plugin-lodash` `v3` rules apply to shipped code only, because `_` is a PA runtime global the Node tooling does not have. Every non-`prefer-*` rule is on, and every `prefer-*` rule is off as a style preference over a native equivalent. ESLint is held at **9.x**: `eslint-plugin-lodash` calls `context.getSourceCode`, which ESLint 10 removed. `eslint-plugin-es-x` is held at 9.x for the same reason (its 10.x needs ESLint >= 10.6).
 
 ## Architecture
 
