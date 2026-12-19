@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-AI Chat is a **client-side mod** for Planetary Annihilation: TITANS that makes AI players talk in the in-game chat — landing announcements, colonisation, invasions, tech milestones, per-planet situation reports on demand, and taunts on a kill. It ships to the Steam Workshop as a ZIP; there is no build step, no bundler, and no test harness. The game loads the JS directly at launch.
+AI Chat is a **client-side mod** for Planetary Annihilation: TITANS that makes AI players talk in the in-game chat — landing announcements, colonisation, invasions, tech milestones, per-planet situation reports on demand, and taunts on a kill. It ships to the Steam Workshop as a ZIP; there is no build step and no bundler. The game loads the JS directly at launch.
 
 The checkout lives in the PA user data directory (`client_mods/ai-chat`). The game install is a second workspace folder and has its own `CLAUDE.md` covering base-game layout, shadowing, and the Coherent UI engine — read it before looking anything up in `pa/`, `pa_ex1/`, or stock `ui/main/`.
 
@@ -12,16 +12,25 @@ Note `modinfo.json` declares identifier `com.pa.quitch.ai-chat-dev` / display na
 
 ## Commands
 
-No build. Verification is loading PA with the mod enabled and starting a game against AI allies.
+No build.
 
 ```sh
-npx eslint .                      # lint (config in eslint.config.mjs)
-npx prettier --check .            # format check
+npm ci                            # install pinned tooling (once, or after deps change)
+npm run verify                    # lint, format check, and tests with an 80% line floor
+npm test                          # tests only
 npx prettier --write .            # format
 npx markdownlint "**/*.md" --ignore node_modules   # docs; markdownlint is not a local dep
 ```
 
-eslint and Prettier are both clean as of `31d6660`, so any error you see is yours. [.prettierrc](.prettierrc) sets `endOfLine: "auto"`, so the CRLF working tree that `.gitattributes` (`* text=auto`) produces on Windows is not reported as drift.
+`.github/workflows/ci.yml` runs `npm run verify` on every push to `develop` and `main` and on every pull request, so any lint, format, or test error you see is yours. ESLint's config is in [eslint.config.mjs](eslint.config.mjs). [.prettierrc](.prettierrc) sets `endOfLine: "auto"`, so the CRLF working tree that `.gitattributes` (`* text=auto`) produces on Windows is not reported as drift.
+
+## Testing
+
+[scripts/lib/scene-loader.js](scripts/lib/scene-loader.js) runs the shipped files unchanged, as their scenes do. Each test gets its own global scope, so a load guard behaves as in game. The scope holds lodash 3.9.3 and knockout 3.5.1 (the versions PA ships), PA's `session` extender over a fake `sessionStorage`, RequireJS's `define` and `require` (one module registry per scene, and a callback always waits for a 4 ms timer), and a fake clock that moves only on `advance(ms)`. Objects the scripts build belong to that scope's realm: pass them through `plain()` before `assert.deepEqual`.
+
+[scripts/lib/live-game.js](scripts/lib/live-game.js) fakes the `live_game` scene from stock's code, with `Math.random` fixed (0 unless a test sets it). `armyState()` sets `model.players` as stock's `army_state` handler does: twice, with `stateToPlayer` blank. `celestialData()` sets `model.planetListState` with the sun last. `api.getWorldView().getArmyUnits` answers through a port of Coherent's promise, and `said()` reads back every chat line with the `messages.js` category it came from. `failLookups(n)` makes the engine reject as `engine._OnError` does. A Coherent promise passes that rejection only one `then()` deep, so it reaches `units.js`'s `otherwise` handler but never a caller's `Promise.all`.
+
+`communication.test.js` drives the scene through `army_state`, the tick, and the panel handlers; each other test file covers one module. The coverage report counts only the files a test loads, so `shipped-scripts.test.js` lists every `ui/**/*.js` file and fails when a new one is not on its list: add the script there with its tests. When a fake adapts code from another source, list it in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) in the same commit. Check in game as well when a change touches what the fakes copy (engine calls, panel messages, or the shape of stock's model): enable the mod and start a game against AI allies.
 
 ## The Chrome 40 constraint
 
