@@ -42,95 +42,94 @@ Emitter.prototype.merge = function (other) {
   }
 };
 
-function coherentPromise(setTimeout) {
-  const callAsync = (code, context, value) =>
-    setTimeout(() => code.call(context, value));
-
-  function CoherentPromise() {
-    this.emitter = new Emitter();
-    this.state = "pending";
-    this.result = null;
-  }
-  CoherentPromise.prototype.resolve = function (result) {
-    this.state = "fulfilled";
-    this.result = result;
-    this.emitter.trigger("fulfilled", result);
-  };
-  CoherentPromise.prototype.reject = function (result) {
-    this.state = "broken";
-    this.result = result;
-    this.emitter.trigger("broken", result);
-  };
-  CoherentPromise.prototype.success = function (code, context) {
-    if (this.state !== "fulfilled") {
-      this.emitter.on("fulfilled", code, context);
-    } else {
-      callAsync(code, context || this, this.result);
-    }
-    return this;
-  };
-  CoherentPromise.prototype.otherwise = function (code, context) {
-    if (this.state !== "broken") {
-      this.emitter.on("broken", code, context);
-    } else {
-      callAsync(code, context || this, this.result);
-    }
-    return this;
-  };
-  CoherentPromise.prototype.always = function (code, context) {
-    this.success(code, context);
-    this.otherwise(code, context);
-    return this;
-  };
-  CoherentPromise.prototype.merge = function (other) {
-    if (this.state === "pending") {
-      this.emitter.merge(other.emitter);
-      return;
-    }
-    (other.emitter.events[this.state] || []).forEach((handler) => {
-      handler.code.call(handler.context, this.result);
-    });
-  };
-  CoherentPromise.prototype.makeChain = function (handler, promise, ok) {
-    return function (result) {
-      try {
-        const handlerResult = handler.code.call(handler.context, result);
-        if (handlerResult instanceof CoherentPromise) {
-          handlerResult.merge(promise);
-        } else if (this.state === ok) {
-          promise.resolve(handlerResult);
-        } else {
-          promise.reject(handlerResult);
-        }
-      } catch (error) {
-        promise.reject(error);
-      }
-    };
-  };
-  CoherentPromise.prototype.then = function (callback, errback) {
-    const promise = new CoherentPromise();
-    const self = this;
-    const fallback = () => self;
-    this.success(
-      this.makeChain(
-        { code: callback || fallback, context: this },
-        promise,
-        "fulfilled"
-      ),
-      this
-    );
-    this.otherwise(
-      this.makeChain(
-        { code: errback || fallback, context: this },
-        promise,
-        "broken"
-      ),
-      this
-    );
-    return promise;
-  };
-  return CoherentPromise;
+// The clock's setTimeout is passed in, where coherent.js uses the page's.
+function CoherentPromise(setTimeout) {
+  this.setTimeout = setTimeout;
+  this.emitter = new Emitter();
+  this.state = "pending";
+  this.result = null;
 }
+CoherentPromise.prototype.callAsync = function (code, context, value) {
+  this.setTimeout(() => code.call(context, value));
+};
+CoherentPromise.prototype.resolve = function (result) {
+  this.state = "fulfilled";
+  this.result = result;
+  this.emitter.trigger("fulfilled", result);
+};
+CoherentPromise.prototype.reject = function (result) {
+  this.state = "broken";
+  this.result = result;
+  this.emitter.trigger("broken", result);
+};
+CoherentPromise.prototype.success = function (code, context) {
+  if (this.state !== "fulfilled") {
+    this.emitter.on("fulfilled", code, context);
+  } else {
+    this.callAsync(code, context || this, this.result);
+  }
+  return this;
+};
+CoherentPromise.prototype.otherwise = function (code, context) {
+  if (this.state !== "broken") {
+    this.emitter.on("broken", code, context);
+  } else {
+    this.callAsync(code, context || this, this.result);
+  }
+  return this;
+};
+CoherentPromise.prototype.always = function (code, context) {
+  this.success(code, context);
+  this.otherwise(code, context);
+  return this;
+};
+CoherentPromise.prototype.merge = function (other) {
+  if (this.state === "pending") {
+    this.emitter.merge(other.emitter);
+    return;
+  }
+  (other.emitter.events[this.state] || []).forEach((handler) => {
+    handler.code.call(handler.context, this.result);
+  });
+};
+CoherentPromise.prototype.makeChain = function (handler, promise, ok) {
+  return function (result) {
+    try {
+      const handlerResult = handler.code.call(handler.context, result);
+      if (handlerResult instanceof CoherentPromise) {
+        handlerResult.merge(promise);
+      } else if (this.state === ok) {
+        promise.resolve(handlerResult);
+      } else {
+        promise.reject(handlerResult);
+      }
+    } catch (error) {
+      promise.reject(error);
+    }
+  };
+};
+CoherentPromise.prototype.then = function (callback, errback) {
+  const promise = new CoherentPromise(this.setTimeout);
+  const self = this;
+  const fallback = () => self;
+  this.success(
+    this.makeChain(
+      { code: callback || fallback, context: this },
+      promise,
+      "fulfilled"
+    ),
+    this
+  );
+  this.otherwise(
+    this.makeChain(
+      { code: errback || fallback, context: this },
+      promise,
+      "broken"
+    ),
+    this
+  );
+  return promise;
+};
 
 // localization.js:26 loc() of a "!LOC:" string in English, then i18next
 // 1.7.1's applyReplacement (i18next-1.7.1.js:858-877): String.replace with the
@@ -233,13 +232,12 @@ function createLiveGame(options) {
   const ko = ctx.ko;
   const json = vm.runInContext("JSON", ctx);
   const fromServer = (value) => json.parse(JSON.stringify(value));
-  const CoherentPromise = coherentPromise(clock.setTimeout);
 
   const worldView = {
     // worldview.js:16-25: engine.call answers later, and then() parses it.
     getArmyUnits: (armyIndex, planetIndex) => {
       world.lookups.push([armyIndex, planetIndex]);
-      const call = new CoherentPromise();
+      const call = new CoherentPromise(clock.setTimeout);
       const fail = world.failures > 0;
       if (fail) {
         world.failures--;
@@ -414,7 +412,7 @@ module.exports = {
   CHAT_PANEL_SRC,
   MOD,
   armies,
-  coherentPromise,
+  CoherentPromise,
   createLiveGame,
   englishLoc,
 };
