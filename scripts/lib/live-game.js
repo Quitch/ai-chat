@@ -156,7 +156,7 @@ function unitMap(counts) {
   return units;
 }
 
-// Armies as the server lists them in army_state (playing_shared.js:303-317):
+// Armies as the server lists them in army_state (playing_shared.js:303-397):
 // ai is 1 or 0, commanders are spec paths, and diplomaticState holds every
 // other army's relation by id. Teammates are allied_eco and the rest hostile
 // unless `relations` names another state for an army.
