@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- Requires Mod Changelogs, which Community Mods installs with this mod
+
 ## v1.5.2 - 2026-12-18
 
 - Fix AI allies falling silent once you are defeated on PA build 124753 and later
