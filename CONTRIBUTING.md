@@ -8,7 +8,6 @@ You will need the following to ensure your submissions adhere to the requirement
 
 - eslint
 - eslint-config-prettier
-- eslint-plugin-lodash
 - markdownlint
 - prettier
 - sonarlint
@@ -31,5 +30,5 @@ Any submissions should follow the requirements below:
 - HTML is loaded from a separate file, not included in the body of JavaScript.
 - File shadowing will not be used unless unavoidable.
 - Camel case will be used for variables.
-- Code must comply with lodash 3.9.3/Chrome 40 support.
+- Code must comply with lodash 3.9.3/Chromium 150 (ES2026) support.
 - Commit summaries must be informative but concise, with any required detail in the body.
