@@ -36,7 +36,7 @@ npx markdownlint "**/*.md" --ignore node_modules   # docs; markdownlint is not a
 
 The game renders its UI with CEF (Chromium 150). Shipped code may use ES2026, the newest edition Chromium 150 runs in full, and nothing later. Every script in a scene shares one global scope with stock code and other mods, so a top-level `let`, `const` or `class` is banned: a name another script also declares is a SyntaxError, and the script that declares it second never runs. `_` (lodash 3.9.3), `$`, `ko`, `model`, `api`, `loc` and `handlers` are globals.
 
-[eslint.config.mjs](eslint.config.mjs) is the authoritative answer to "may I use X?": es-x's `no-new-in-esnext` rules ban everything after ES2026.
+[eslint.config.mjs](eslint.config.mjs) is the authoritative answer to "may I use X?": its es-x rules ban everything after ES2026.
 
 The `eslint-plugin-lodash` `v3` rules apply to shipped code only, because `_` is a PA runtime global the Node tooling does not have. Every non-`prefer-*` rule is on, and every `prefer-*` rule is off as a style preference over a native equivalent. ESLint is held at **9.x**: `eslint-plugin-lodash` calls `context.getSourceCode`, which ESLint 10 removed. `eslint-plugin-es-x` is held at 9.x for the same reason (its 10.x needs ESLint >= 10.6).
 
